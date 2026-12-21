@@ -5,7 +5,7 @@ import { createApiKey, listApiKeys, revokeApiKey } from '../apiKeys.js';
 import type { CreateEventInput, IEvent, IUser, Participation, UpdateEventInput } from '../data/types.js';
 import { isMember, participationOf } from '../participation.js';
 import { isEventIcon } from '../icons.js';
-import { conflictsWith } from '../schedule.js';
+import { conflictsWith, defaultEndTime } from '../schedule.js';
 import {
   getCalendarShare,
   getSharedCalendar,
@@ -137,10 +137,18 @@ export const resolvers = {
   },
 
   Mutation: {
-    createEvent: async (_: unknown, { input }: { input: CreateEventInput }, ctx: Context) => {
+    createEvent: async (
+      _: unknown,
+      { input }: { input: Omit<CreateEventInput, 'endTime'> & { endTime?: string | null } },
+      ctx: Context,
+    ) => {
       const user = requireUser(ctx);
       checkIcon(input.icon);
-      return getDataSource().createEvent({ ...input, icon: input.icon ?? undefined }, user);
+      const { endTime, ...fields } = input;
+      return getDataSource().createEvent(
+        { ...fields, endTime: endTime ?? defaultEndTime(input.startTime), icon: input.icon ?? undefined },
+        user,
+      );
     },
 
     updateEvent: async (

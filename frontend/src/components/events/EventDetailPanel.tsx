@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client/react';
 import type { GetEventData } from '@/graphql/types';
 import {
@@ -15,7 +16,8 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { setSelectedEventId, openEventModal } from '@/store/uiSlice';
 import { AttendeeList, ParticipationControls } from './EventParticipation';
 import { SplitCostsButton } from './SplitCostsButton';
-import { EventIcon } from './EventIcon';
+import { InlineIconButton, InlineIconPicker, InlineText, InlineTime, SaveStatusText } from './InlineEdit';
+import { useEventUpdate } from '@/lib/useEventUpdate';
 import { formatDuration, formatTimeRange } from '@/lib/formatEventTime';
 import {
   MapPin,
@@ -46,6 +48,9 @@ export function EventDetailPanel() {
   });
 
   const event = data?.getEvent;
+  const { save, status } = useEventUpdate(selectedEventId ?? '');
+  const [iconPickerFor, setIconPickerFor] = useState<string | null>(null);
+  const editable = Boolean(event?.isOwner);
 
   const handleEdit = () => {
     if (!selectedEventId) return;
@@ -82,18 +87,44 @@ export function EventDetailPanel() {
             <SheetHeader className="shrink-0 px-4 pt-4 pb-2">
               {/* Color accent bar */}
               <div className="mb-2 h-1 w-12 rounded-full bg-primary" />
-              <SheetTitle className="text-left text-lg leading-snug wrap-anywhere">
-                <EventIcon event={event} className="mr-2 h-5 w-5 align-[-0.2em] text-primary" />
-                {event.title}
-              </SheetTitle>
-              {event.participation && (
-                <Badge
-                  variant={event.participation === 'INTERESTED' ? 'outline' : 'default'}
-                  className={event.participation === 'INTERESTED' ? 'w-fit border-dashed' : 'w-fit'}
+              {/* The owner edits the title and icon in place */}
+              <SheetTitle className="flex items-start text-left text-lg leading-snug wrap-anywhere">
+                <InlineIconButton
+                  event={event}
+                  editable={editable}
+                  open={iconPickerFor === event.id}
+                  onOpenChange={(open) => setIconPickerFor(open ? event.id : null)}
+                  className="mr-2 h-5 w-5 shrink-0 translate-y-[0.2em] text-primary"
+                />
+                <InlineText
+                  value={event.title}
+                  label="Title"
+                  required
+                  editable={editable}
+                  onSave={(title) => save({ title })}
+                  inputClassName="text-base font-medium"
                 >
-                  {event.participation === 'INTERESTED' ? 'Just interested' : 'Joined'}
-                </Badge>
+                  <span className="min-w-0">{event.title}</span>
+                </InlineText>
+              </SheetTitle>
+              {editable && iconPickerFor === event.id && (
+                <InlineIconPicker
+                  event={event}
+                  onSave={(icon) => save({ icon })}
+                  onClose={() => setIconPickerFor(null)}
+                />
               )}
+              <div className="flex flex-wrap items-center gap-2">
+                {event.participation && (
+                  <Badge
+                    variant={event.participation === 'INTERESTED' ? 'outline' : 'default'}
+                    className={event.participation === 'INTERESTED' ? 'w-fit border-dashed' : 'w-fit'}
+                  >
+                    {event.participation === 'INTERESTED' ? 'Just interested' : 'Joined'}
+                  </Badge>
+                )}
+                <SaveStatusText status={status} />
+              </div>
             </SheetHeader>
 
             {/* Body scrolls on its own so a long description never pushes the header away */}
@@ -101,33 +132,60 @@ export function EventDetailPanel() {
               {/* Time */}
               <div className="flex items-start gap-3">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <div>
-                  {formatTimeRange(event.startTime, event.endTime).map((line) => (
-                    <p key={line} className="text-sm text-foreground">
-                      {line}
+                <InlineTime event={event} editable={editable} onSave={save}>
+                  <div>
+                    {formatTimeRange(event.startTime, event.endTime).map((line) => (
+                      <p key={line} className="text-sm text-foreground">
+                        {line}
+                      </p>
+                    ))}
+                    <p className="text-xs text-muted-foreground">
+                      {formatDuration(event.startTime, event.endTime)}
                     </p>
-                  ))}
-                  <p className="text-xs text-muted-foreground">
-                    {formatDuration(event.startTime, event.endTime)}
-                  </p>
-                </div>
+                  </div>
+                </InlineTime>
               </div>
 
               {/* Location */}
-              {event.location && (
+              {(event.location || editable) && (
                 <div className="flex items-start gap-3">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <p className="min-w-0 flex-1 text-sm text-foreground wrap-anywhere">{event.location}</p>
+                  <InlineText
+                    value={event.location ?? ''}
+                    label="Location"
+                    placeholder="Add location"
+                    editable={editable}
+                    onSave={(location) => save({ location })}
+                  >
+                    {event.location ? (
+                      <p className="min-w-0 flex-1 text-sm text-foreground wrap-anywhere">{event.location}</p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground/70">Add location</p>
+                    )}
+                  </InlineText>
                 </div>
               )}
 
               {/* Description */}
-              {event.description && (
+              {(event.description || editable) && (
                 <div className="flex items-start gap-3">
                   <AlignLeft className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <p className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">
-                    {event.description}
-                  </p>
+                  <InlineText
+                    value={event.description ?? ''}
+                    label="Description"
+                    placeholder="Add description"
+                    multiline
+                    editable={editable}
+                    onSave={(description) => save({ description })}
+                  >
+                    {event.description ? (
+                      <p className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">
+                        {event.description}
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground/70">Add description</p>
+                    )}
+                  </InlineText>
                 </div>
               )}
 
@@ -147,20 +205,21 @@ export function EventDetailPanel() {
 
               <SplitCostsButton event={event} />
 
-              {/* Actions: only the creator can edit or delete */}
+              {/* Secondary actions for the creator: the values above edit in place;
+                  the form is only a fallback for changing everything at once. */}
               {event.isOwner && (
                 <>
                   <div className="flex gap-2">
                     <Button
-                      variant="outline"
-                      className="flex-1 gap-2 touch-target"
+                      variant="ghost"
+                      className="flex-1 gap-2 text-muted-foreground touch-target"
                       onClick={handleEdit}
                     >
                       <Pencil className="h-4 w-4" />
-                      Edit
+                      Edit all
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       className="flex-1 gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive touch-target"
                       onClick={handleDelete}
                       disabled={deleting}

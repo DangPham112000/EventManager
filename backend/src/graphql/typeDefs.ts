@@ -42,7 +42,8 @@ export const typeDefs = `#graphql
     title: String!
     description: String
     startTime: String!
-    endTime: String!
+    "Defaults to one hour after startTime."
+    endTime: String
     location: String
     icon: String
     participation: Participation

@@ -10,7 +10,9 @@ An Event Manager application where users can create, manage, and participate in 
 
 ### Event Management
 - Users can create new events (Title, Description, Start Time, End Time, Location).
-  - The create form shows only the required fields (Title, Start, End); a "More options" toggle shows the optional ones (Icon, Type, Location, Description) and keeps their values when hidden. The edit form opens with every field shown.
+  - The form follows the ecosystem design principles (DAN-129): it shows only the required fields (Title, Start). A "More options" switch shows the optional ones (End, Icon, Type, Location, Description) and keeps their values when hidden. While it is off, a read-only line lists what will be saved ("ends 1 hour later · Running icon (auto) · joined"); tapping a value opens the options and focuses that field. The switch starts on when editing an event that has optional values, its last state is remembered per browser, and an error in a hidden field opens it.
+  - Defaults match MCP `create_event` and GraphQL `createEvent`: end one hour after the start, participation `JOINED`, icon suggested from the title.
+- The creator edits an event in place on its panel and page: click the title, time, location, description or icon; Enter or leaving the field saves, Escape cancels, and a quiet "Saved" shows. "Edit all" opens the full form as a fallback.
 - Users can update or delete their own events.
 
 ### Participation

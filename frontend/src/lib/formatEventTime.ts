@@ -38,3 +38,22 @@ export function formatDuration(start: string, end: string): string {
   if (minutes > 0 || parts.length === 0) parts.push(`${minutes}min`);
   return parts.join(' ');
 }
+
+/**
+ * Format an ISO string (or anything `Date` parses) as `YYYY-MM-DDTHH:mm` in local time,
+ * the value a datetime-local input takes.
+ */
+export function toDatetimeLocal(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** "ends 06:30 PM (1h 30min)", or with the date when the event ends on another day. */
+export function formatEndTime(start: string, end: string): string {
+  const s = new Date(start);
+  const e = new Date(end);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 'ends —';
+  const when = s.toDateString() === e.toDateString() ? formatTime(e) : `${formatDate(e)}, ${formatTime(e)}`;
+  return e > s ? `ends ${when} (${formatDuration(start, end)})` : `ends ${when}`;
+}
