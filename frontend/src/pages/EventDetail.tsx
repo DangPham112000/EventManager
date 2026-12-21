@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@apollo/client/react';
 import type { GetEventData } from '@/graphql/types';
@@ -8,7 +9,14 @@ import { Separator } from '@/components/ui/separator';
 import { useAppDispatch } from '@/store';
 import { openEventModal } from '@/store/uiSlice';
 import { AttendeeList, ParticipationControls } from '@/components/events/EventParticipation';
-import { EventIcon } from '@/components/events/EventIcon';
+import {
+  InlineIconButton,
+  InlineIconPicker,
+  InlineText,
+  InlineTime,
+  SaveStatusText,
+} from '@/components/events/InlineEdit';
+import { useEventUpdate } from '@/lib/useEventUpdate';
 import { SplitCostsButton } from '@/components/events/SplitCostsButton';
 import {
   ArrowLeft,
@@ -38,6 +46,8 @@ export function EventDetail() {
   const [deleteEvent, { loading: deleting }] = useMutation(DELETE_EVENT, {
     refetchQueries: [{ query: GET_EVENTS }],
   });
+  const { save, status } = useEventUpdate(id ?? '');
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   if (loading) {
     return (
@@ -60,6 +70,7 @@ export function EventDetail() {
   }
 
   const event = data.getEvent;
+  const editable = event.isOwner;
   const startDate = new Date(event.startTime);
   const endDate = new Date(event.endTime);
 
@@ -104,7 +115,9 @@ export function EventDetail() {
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <span className="flex-1 text-sm font-medium">Event Details</span>
-        {/* Only the creator can edit or delete */}
+        <SaveStatusText status={status} />
+        {/* Only the creator can edit or delete. Values edit in place; the pencil opens
+            the form as a fallback for changing everything at once. */}
         {event.isOwner && (
           <>
             <Button
@@ -112,6 +125,8 @@ export function EventDetail() {
               size="icon"
               className="touch-target"
               onClick={handleEdit}
+              aria-label="Edit all fields"
+              title="Edit all fields"
             >
               <Pencil className="h-4 w-4" />
             </Button>
@@ -137,38 +152,93 @@ export function EventDetail() {
         {/* Title with color accent */}
         <div>
           <div className="mb-3 h-1 w-16 rounded-full bg-primary" />
-          <h1 className="text-2xl font-bold text-foreground">
-            <EventIcon event={event} className="mr-2 h-6 w-6 align-[-0.15em] text-primary" />
-            {event.title}
+          <h1 className="flex items-start text-2xl font-bold text-foreground">
+            <InlineIconButton
+              event={event}
+              editable={editable}
+              open={iconPickerOpen}
+              onOpenChange={setIconPickerOpen}
+              className="mr-2 h-6 w-6 shrink-0 translate-y-[0.2em] text-primary"
+            />
+            <InlineText
+              value={event.title}
+              label="Title"
+              required
+              editable={editable}
+              onSave={(title) => save({ title })}
+              inputClassName="text-lg font-semibold"
+            >
+              <span className="min-w-0 wrap-anywhere">{event.title}</span>
+            </InlineText>
           </h1>
+          {editable && iconPickerOpen && (
+            <div className="mt-3 max-w-md">
+              <InlineIconPicker
+                event={event}
+                onSave={(icon) => save({ icon })}
+                onClose={() => setIconPickerOpen(false)}
+              />
+            </div>
+          )}
         </div>
 
         {/* Time */}
         <div className="flex items-start gap-3">
           <Clock className="mt-1 h-5 w-5 shrink-0 text-primary" />
-          <div>
-            <p className="font-medium text-foreground">{dateStr}</p>
-            <p className="text-sm text-muted-foreground">{timeStr}</p>
+          <div className="max-w-md flex-1">
+            <InlineTime event={event} editable={editable} onSave={save}>
+              <div>
+                <p className="font-medium text-foreground">{dateStr}</p>
+                <p className="text-sm text-muted-foreground">{timeStr}</p>
+              </div>
+            </InlineTime>
           </div>
         </div>
 
         {/* Location */}
-        {event.location && (
+        {(event.location || editable) && (
           <div className="flex items-start gap-3">
             <MapPin className="mt-1 h-5 w-5 shrink-0 text-primary" />
-            <p className="min-w-0 flex-1 text-foreground wrap-anywhere">{event.location}</p>
+            <div className="min-w-0 max-w-md flex-1">
+              <InlineText
+                value={event.location ?? ''}
+                label="Location"
+                placeholder="Add location"
+                editable={editable}
+                onSave={(location) => save({ location })}
+              >
+                {event.location ? (
+                  <p className="text-foreground wrap-anywhere">{event.location}</p>
+                ) : (
+                  <p className="text-muted-foreground/70">Add location</p>
+                )}
+              </InlineText>
+            </div>
           </div>
         )}
 
         {/* Description */}
-        {event.description && (
+        {(event.description || editable) && (
           <>
             <Separator />
             <div className="flex items-start gap-3">
               <AlignLeft className="mt-1 h-5 w-5 shrink-0 text-primary" />
-              <p className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere text-muted-foreground">
-                {event.description}
-              </p>
+              <div className="min-w-0 max-w-2xl flex-1">
+                <InlineText
+                  value={event.description ?? ''}
+                  label="Description"
+                  placeholder="Add description"
+                  multiline
+                  editable={editable}
+                  onSave={(description) => save({ description })}
+                >
+                  {event.description ? (
+                    <p className="whitespace-pre-wrap wrap-anywhere text-muted-foreground">{event.description}</p>
+                  ) : (
+                    <p className="text-muted-foreground/70">Add description</p>
+                  )}
+                </InlineText>
+              </div>
             </div>
           </>
         )}

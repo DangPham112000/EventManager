@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQuery } from '@apollo/client/react';
 import type { GetEventData } from '@/graphql/types';
 import {
@@ -16,37 +16,29 @@ import { CREATE_EVENT, UPDATE_EVENT } from '@/graphql/mutations';
 import { GET_EVENTS, GET_EVENT } from '@/graphql/queries';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { closeEventModal } from '@/store/uiSlice';
-import { Ban, ChevronDown, Loader2, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import type { Participation } from '@/graphql/types';
 import { IconGlyph } from './EventIcon';
-import { EVENT_ICONS, EVENT_ICON_KEYS, NO_ICON, suggestEventIcon } from '@/lib/eventIcons';
-import { cn } from '@/lib/utils';
+import { IconPicker } from './IconPicker';
+import { MoreOptionsToggle, type DefaultItem } from '@/components/MoreOptions';
+import { EVENT_ICONS, NO_ICON, suggestEventIcon, type EventIconKey } from '@/lib/eventIcons';
+import { formatEndTime, toDatetimeLocal } from '@/lib/formatEventTime';
+import { useMoreOptions } from '@/lib/moreOptions';
 import { useVisualViewport } from '@/lib/useVisualViewport';
 
-/**
- * Format an ISO string to `YYYY-MM-DDTHH:mm` for datetime-local input.
- */
-function toDatetimeLocal(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+/** A new event lasts this long unless the user picks an end time (same as MCP `create_event`). */
+const DEFAULT_DURATION_MS = 60 * 60 * 1000;
+
+/** `YYYY-MM-DDTHH:mm` one hour after a datetime-local value. */
+function defaultEndFor(start: string): string {
+  if (!start) return '';
+  return toDatetimeLocal(new Date(new Date(start).getTime() + DEFAULT_DURATION_MS).toISOString());
 }
 
-/**
- * Default start time: next full hour from now.
- */
-function defaultStart(): string {
-  const d = new Date();
-  d.setHours(d.getHours() + 1, 0, 0, 0);
-  return toDatetimeLocal(d.toISOString());
-}
-
-/**
- * Default end time: 1 hour after start.
- */
-function defaultEnd(): string {
-  const d = new Date();
-  d.setHours(d.getHours() + 2, 0, 0, 0);
+/** Start of a new event: the next full hour, on the day selected in the calendar. */
+function defaultStartOn(selectedDate: string): string {
+  const d = new Date(selectedDate);
+  d.setHours(new Date().getHours() + 1, 0, 0, 0);
   return toDatetimeLocal(d.toISOString());
 }
 
@@ -54,15 +46,50 @@ interface FormData {
   title: string;
   description: string;
   startTime: string;
-  endTime: string;
+  /** Picked end time, or null for one hour after the start. */
+  endTime: string | null;
   location: string;
   participation: Participation;
   /** Icon key, NO_ICON, or null to use the icon suggested from the title. */
   icon: string | null;
 }
 
+type FieldErrors = Partial<Record<keyof FormData, string>>;
+
+const EMPTY_FORM: Omit<FormData, 'startTime'> = {
+  title: '',
+  description: '',
+  endTime: null,
+  location: '',
+  participation: 'JOINED',
+  icon: null,
+};
+
+/** Ids of the optional fields, so the line of defaults can open and focus them. */
+const FIELD = {
+  end: 'event-end',
+  icon: 'event-icon',
+  type: 'event-type',
+  location: 'event-location',
+  description: 'event-description',
+} as const;
+
+/** Whether an event being edited has optional values, so "More options" opens with it. */
+function hasOptionalValues(form: FormData): boolean {
+  return (
+    form.endTime !== null ||
+    form.icon !== null ||
+    form.participation !== 'JOINED' ||
+    form.location.trim() !== '' ||
+    form.description.trim() !== ''
+  );
+}
+
 /**
- * Event create/edit modal.
+ * Event create/edit modal (ecosystem design principles, section 3).
+ * Only Title and Start show by default; End, Icon, Type, Location and Description sit behind
+ * "More options", and while it is off the values that will be saved are listed under the switch.
+ * Most edits happen in place on the event panel; this form is the "edit everything" fallback.
  * Full-screen style on mobile via max-w override.
  */
 export function EventModal() {
@@ -74,19 +101,13 @@ export function EventModal() {
   // Follow the visible area so the on-screen keyboard cannot cover the form.
   const viewport = useVisualViewport(isOpen);
 
-  const [form, setForm] = useState<FormData>({
-    title: '',
-    description: '',
-    startTime: defaultStart(),
-    endTime: defaultEnd(),
-    location: '',
-    participation: 'JOINED',
-    icon: null,
-  });
-  const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
-  // Optional fields (icon, type, location, description) are hidden behind
-  // "More options" when creating, so a quick event only needs a title and a time.
-  const [showOptional, setShowOptional] = useState(false);
+  const [form, setForm] = useState<FormData>(() => ({
+    ...EMPTY_FORM,
+    startTime: defaultStartOn(selectedDate),
+  }));
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const options = useMoreOptions('event');
+  const { reset: resetOptions, reveal } = options;
 
   // Fetch event data when editing
   const { data: eventData } = useQuery<GetEventData>(GET_EVENT, {
@@ -100,35 +121,26 @@ export function EventModal() {
   useEffect(() => {
     if (isEditing && eventData?.getEvent) {
       const evt = eventData.getEvent;
-      setForm({
+      const startTime = toDatetimeLocal(evt.startTime);
+      const endTime = toDatetimeLocal(evt.endTime);
+      const next: FormData = {
         title: evt.title,
         description: evt.description || '',
-        startTime: toDatetimeLocal(evt.startTime),
-        endTime: toDatetimeLocal(evt.endTime),
+        startTime,
+        // An end exactly one hour later is the default, so it is not a value the user set.
+        endTime: endTime === defaultEndFor(startTime) ? null : endTime,
         location: evt.location || '',
         participation: evt.participation ?? 'JOINED',
         icon: evt.icon ?? null,
-      });
+      };
+      setForm(next);
+      resetOptions(hasOptionalValues(next));
     } else if (!isEditing && isOpen) {
-      // Use selected date for new events
-      const d = new Date(selectedDate);
-      d.setHours(new Date().getHours() + 1, 0, 0, 0);
-      const start = toDatetimeLocal(d.toISOString());
-      d.setHours(d.getHours() + 1);
-      const end = toDatetimeLocal(d.toISOString());
-      setForm({
-        title: '',
-        description: '',
-        startTime: start,
-        endTime: end,
-        location: '',
-        participation: 'JOINED',
-        icon: null,
-      });
+      setForm({ ...EMPTY_FORM, startTime: defaultStartOn(selectedDate) });
+      resetOptions(false);
     }
     setErrors({});
-    setShowOptional(isEditing);
-  }, [isEditing, eventData, isOpen, selectedDate]);
+  }, [isEditing, eventData, isOpen, selectedDate, resetOptions]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const [createEvent, { loading: creating }] = useMutation(CREATE_EVENT, {
@@ -140,37 +152,57 @@ export function EventModal() {
   });
 
   const loading = creating || updating;
+  const endTime = form.endTime ?? defaultEndFor(form.startTime);
 
-  const validate = useCallback((): boolean => {
-    const newErrors: Partial<Record<keyof FormData, string>> = {};
+  const validate = (): boolean => {
+    const newErrors: FieldErrors = {};
     if (!form.title.trim()) newErrors.title = 'Title is required';
     if (!form.startTime) newErrors.startTime = 'Start time is required';
-    if (!form.endTime) newErrors.endTime = 'End time is required';
-    if (form.startTime && form.endTime && new Date(form.startTime) >= new Date(form.endTime)) {
+    if (form.endTime === '') newErrors.endTime = 'End time is required';
+    else if (form.startTime && new Date(form.startTime) >= new Date(endTime)) {
       newErrors.endTime = 'End time must be after start time';
     }
     setErrors(newErrors);
+    // An error in a hidden field opens the options and focuses it.
+    if (newErrors.endTime && !newErrors.title && !newErrors.startTime) reveal(FIELD.end);
     return Object.keys(newErrors).length === 0;
-  }, [form]);
+  };
 
   const handleSubmit = async () => {
     if (!validate()) return;
 
     const input = {
       title: form.title.trim(),
-      description: form.description.trim() || undefined,
       startTime: new Date(form.startTime).toISOString(),
-      endTime: new Date(form.endTime).toISOString(),
-      location: form.location.trim() || undefined,
+      endTime: new Date(endTime).toISOString(),
       participation: form.participation,
     };
 
     try {
       if (isEditing) {
-        // null clears a picked icon, going back to the suggestion.
-        await updateEvent({ variables: { id: editingId, input: { ...input, icon: form.icon } } });
+        // Empty strings clear a description or location; null clears a picked icon.
+        await updateEvent({
+          variables: {
+            id: editingId,
+            input: {
+              ...input,
+              description: form.description.trim(),
+              location: form.location.trim(),
+              icon: form.icon,
+            },
+          },
+        });
       } else {
-        await createEvent({ variables: { input: { ...input, icon: form.icon ?? undefined } } });
+        await createEvent({
+          variables: {
+            input: {
+              ...input,
+              description: form.description.trim() || undefined,
+              location: form.location.trim() || undefined,
+              icon: form.icon ?? undefined,
+            },
+          },
+        });
       }
       dispatch(closeEventModal());
     } catch (err) {
@@ -178,21 +210,53 @@ export function EventModal() {
     }
   };
 
-  // Optional fields that differ from a new event's defaults; shown next to
-  // "More options" so hidden values are not forgotten.
-  const filledOptional = [
-    form.icon !== null,
-    form.participation !== 'JOINED',
-    form.location.trim() !== '',
-    form.description.trim() !== '',
-  ].filter(Boolean).length;
-
   const updateField = <K extends keyof FormData>(field: K, value: FormData[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
+
+  // What will be saved while "More options" is off. Defaults that save nothing (no location,
+  // no description, an Auto icon that fits nothing) are left out.
+  const suggested = suggestEventIcon(form);
+  const defaults: DefaultItem[] = [
+    {
+      key: 'end',
+      field: FIELD.end,
+      hint: 'Change end time',
+      label: form.endTime === null ? 'ends 1 hour later' : formatEndTime(form.startTime, endTime),
+    },
+  ];
+  const iconKey: EventIconKey | null =
+    form.icon === null ? suggested : form.icon === NO_ICON ? null : (form.icon as EventIconKey);
+  if (iconKey && EVENT_ICONS[iconKey]) {
+    defaults.push({
+      key: 'icon',
+      field: FIELD.icon,
+      hint: 'Change icon',
+      label: (
+        <>
+          <IconGlyph icon={iconKey} className="mr-1 h-3.5 w-3.5 align-[-0.15em]" />
+          {EVENT_ICONS[iconKey].label} icon{form.icon === null && ' (auto)'}
+        </>
+      ),
+    });
+  } else if (form.icon === NO_ICON) {
+    defaults.push({ key: 'icon', field: FIELD.icon, hint: 'Change icon', label: 'no icon' });
+  }
+  defaults.push({
+    key: 'type',
+    field: FIELD.type,
+    hint: 'Change type',
+    label: form.participation === 'INTERESTED' ? 'just interested' : 'joined',
+  });
+  if (form.location.trim()) {
+    defaults.push({ key: 'location', field: FIELD.location, hint: 'Change location', label: `at ${form.location.trim()}` });
+  }
+  if (form.description.trim()) {
+    defaults.push({ key: 'description', field: FIELD.description, hint: 'Change description', label: 'with description' });
+  }
 
   return (
     <Dialog
@@ -219,7 +283,15 @@ export function EventModal() {
           <DialogTitle>{isEditing ? 'Edit Event' : 'New Event'}</DialogTitle>
         </DialogHeader>
 
-        <div className="-mx-4 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-2">
+        <form
+          id="event-form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSubmit();
+          }}
+          className="-mx-4 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-2"
+        >
           {/* Title */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="event-title">Title</Label>
@@ -251,53 +323,46 @@ export function EventModal() {
             )}
           </div>
 
-          {/* End Time */}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="event-end">End</Label>
-            <Input
-              id="event-end"
-              type="datetime-local"
-              value={form.endTime}
-              onChange={(e) => updateField('endTime', e.target.value)}
-              className={errors.endTime ? 'border-destructive' : ''}
-            />
-            {errors.endTime && (
-              <p className="text-xs text-destructive">{errors.endTime}</p>
-            )}
-          </div>
+          <MoreOptionsToggle
+            open={options.open}
+            onOpenChange={options.setOpen}
+            items={defaults}
+            onPick={reveal}
+          />
 
-          {/* Optional fields */}
-          <button
-            type="button"
-            onClick={() => setShowOptional((v) => !v)}
-            aria-expanded={showOptional}
-            aria-controls="event-optional-fields"
-            className="glass flex items-center justify-between gap-2 self-start rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground no-select"
-          >
-            <span>
-              {showOptional ? 'Fewer options' : 'More options'}
-              {!showOptional && filledOptional > 0 && (
-                <span className="text-foreground"> · {filledOptional} set</span>
-              )}
-            </span>
-            <ChevronDown
-              className={cn('h-3.5 w-3.5 transition-transform', showOptional && 'rotate-180')}
-            />
-          </button>
+          {options.open && (
+            <div className="flex flex-col gap-4">
+              {/* End Time: follows the start (one hour later) until the user picks one */}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={FIELD.end}>End</Label>
+                <Input
+                  id={FIELD.end}
+                  type="datetime-local"
+                  value={endTime}
+                  onChange={(e) => updateField('endTime', e.target.value)}
+                  className={errors.endTime ? 'border-destructive' : ''}
+                />
+                {errors.endTime ? (
+                  <p className="text-xs text-destructive">{errors.endTime}</p>
+                ) : (
+                  form.endTime === null && (
+                    <p className="text-xs text-muted-foreground">One hour after the start.</p>
+                  )
+                )}
+              </div>
 
-          {showOptional && (
-            <div id="event-optional-fields" className="flex flex-col gap-4">
               {/* Icon */}
               <IconPicker
+                id={FIELD.icon}
                 value={form.icon}
-                suggested={suggestEventIcon(form)}
+                suggested={suggested}
                 onChange={(icon) => updateField('icon', icon)}
               />
 
               {/* Participation */}
               <div className="flex flex-col gap-1.5">
                 <Label>Type</Label>
-                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Event type">
+                <div id={FIELD.type} className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Event type">
                   {(
                     [
                       ['JOINED', 'Joined'],
@@ -325,9 +390,9 @@ export function EventModal() {
 
               {/* Location */}
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="event-location">Location</Label>
+                <Label htmlFor={FIELD.location}>Location</Label>
                 <Input
-                  id="event-location"
+                  id={FIELD.location}
                   placeholder="Add location (optional)"
                   value={form.location}
                   onChange={(e) => updateField('location', e.target.value)}
@@ -336,9 +401,9 @@ export function EventModal() {
 
               {/* Description */}
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="event-description">Description</Label>
+                <Label htmlFor={FIELD.description}>Description</Label>
                 <Textarea
-                  id="event-description"
+                  id={FIELD.description}
                   placeholder="Add description (optional)"
                   value={form.description}
                   onChange={(e) => updateField('description', e.target.value)}
@@ -347,82 +412,15 @@ export function EventModal() {
               </div>
             </div>
           )}
-        </div>
+        </form>
 
         <DialogFooter>
-          <Button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="w-full sm:w-auto"
-          >
+          <Button type="submit" form="event-form" disabled={loading} className="w-full sm:w-auto">
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEditing ? 'Save Changes' : 'Create Event'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-interface IconPickerProps {
-  value: string | null;
-  suggested: ReturnType<typeof suggestEventIcon>;
-  onChange: (icon: string | null) => void;
-}
-
-/** Choose the icon shown before the title: suggested from the title (Auto), a specific one, or none. */
-function IconPicker({ value, suggested, onChange }: IconPickerProps) {
-  const option = (key: string | null, label: string, content: React.ReactNode) => {
-    const selected = value === key;
-    return (
-      <button
-        key={key ?? 'auto'}
-        type="button"
-        role="radio"
-        aria-checked={selected}
-        aria-label={label}
-        title={label}
-        onClick={() => onChange(key)}
-        className={cn(
-          'flex h-9 items-center justify-center gap-1 rounded-xl border text-xs transition-colors',
-          selected
-            ? 'glass-primary text-primary-foreground'
-            : 'border-border text-foreground hover:bg-accent',
-        )}
-      >
-        {content}
-      </button>
-    );
-  };
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label>Icon</Label>
-      <div
-        className="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5"
-        role="radiogroup"
-        aria-label="Event icon"
-      >
-        {option(
-          null,
-          suggested ? `Auto (${EVENT_ICONS[suggested].label})` : 'Auto (no icon suggested)',
-          <>
-            <Sparkles className="h-3.5 w-3.5" />
-            {suggested && <IconGlyph icon={suggested} className="h-4 w-4" />}
-          </>,
-        )}
-        {option(NO_ICON, 'No icon', <Ban className="h-4 w-4" />)}
-        {EVENT_ICON_KEYS.map((key) => option(key, EVENT_ICONS[key].label, <IconGlyph icon={key} className="h-5 w-5" />))}
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {value === null
-          ? suggested
-            ? `Auto: ${EVENT_ICONS[suggested].label}, guessed from the title.`
-            : 'Auto: no icon fits the title yet.'
-          : value === NO_ICON
-            ? 'No icon.'
-            : EVENT_ICONS[value as keyof typeof EVENT_ICONS]?.label}
-      </p>
-    </div>
   );
 }

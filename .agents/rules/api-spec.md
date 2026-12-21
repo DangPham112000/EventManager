@@ -67,7 +67,7 @@ It never carries the creator or attendees.
 | Mutation                                    | Return Type    | Description                          |
 |---------------------------------------------|----------------|--------------------------------------|
 | `loginWithGoogle(token: String!)`            | `AuthPayload`  | Handle Google login/registration     |
-| `createEvent(input: CreateEventInput!)`      | `Event!`       | Create a new event                   |
+| `createEvent(input: CreateEventInput!)`      | `Event!`       | Create a new event. `endTime` is optional and defaults to one hour after `startTime`; `participation` defaults to `JOINED`; without `icon` one is suggested from the title |
 | `updateEvent(id: ID!, input: UpdateEventInput!)` | `Event!`  | Update an existing event             |
 | `deleteEvent(id: ID!)`                       | `Boolean!`     | Delete an event                      |
 | `joinEvent(eventId: ID!, participation: Participation = JOINED, shareToken: String)` | `Event!` | Join an event (share token needed unless already attending) or change the user's participation |
@@ -80,4 +80,4 @@ It never carries the creator or attendees.
 ## MCP endpoint
 
 `POST /mcp` (Streamable HTTP, stateless), authenticated with `Authorization: Bearer emk_...` or `?key=emk_...`.
-Tools: `list_events`, `get_event`, `check_availability`, `find_conflicts`, `create_event`, `update_event`, `delete_event`.
+Tools: `list_events`, `get_event`, `check_availability`, `find_conflicts`, `create_event`, `update_event`, `delete_event`. `create_event` applies the same defaults as the web form and `createEvent`: end one hour after the start, participation `JOINED`, icon suggested from the title.

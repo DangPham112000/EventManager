@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { getDataSource } from '../data/index.js';
 import type { IEvent, IUser, Participation, UpdateEventInput } from '../data/types.js';
-import { conflictsWith, findConflictPairs } from '../schedule.js';
+import { conflictsWith, defaultEndTime, findConflictPairs } from '../schedule.js';
 import { isMember, participationOf } from '../participation.js';
 import { EVENT_ICONS, EVENT_ICON_KEYS } from '../icons.js';
 
@@ -221,20 +221,22 @@ export function createMcpServer(user: IUser): McpServer {
       inputSchema: {
         title: z.string().min(1).max(200),
         startTime: isoTime(),
-        endTime: isoTime(),
+        endTime: isoTime().optional().describe('ISO 8601 date-time with timezone offset. Default: one hour after startTime, as in the app\'s form.'),
         description: z.string().max(5000).optional(),
         location: z.string().max(500).optional(),
         icon: icon().optional(),
-        participation: participation.optional(),
+        participation: participation.optional().describe(
+          'JOINED: the user is attending (default, as in the app\'s form). INTERESTED: only following the event; it never counts as a schedule conflict.',
+        ),
         allowConflict,
       },
     },
     async ({ allowConflict, ...input }) => {
-      if (Date.parse(input.endTime) <= Date.parse(input.startTime)) {
+      const startTime = new Date(input.startTime).toISOString();
+      const endTime = input.endTime ? new Date(input.endTime).toISOString() : defaultEndTime(startTime);
+      if (Date.parse(endTime) <= Date.parse(startTime)) {
         return failure('endTime must be after startTime.');
       }
-      const startTime = new Date(input.startTime).toISOString();
-      const endTime = new Date(input.endTime).toISOString();
       const nearby = await data.getUserEvents(user.id, new Date(startTime), new Date(endTime));
       const conflicts = input.participation === 'INTERESTED' ? [] : conflictsWith({ startTime, endTime }, nearby, user.id);
       if (conflicts.length > 0 && !allowConflict) {

@@ -6,6 +6,14 @@ interface TimeRange {
   endTime: string;
 }
 
+/** Length of a new event when no end time is given (the web form and MCP create_event agree). */
+export const DEFAULT_EVENT_DURATION_MS = 60 * 60 * 1000;
+
+/** End time of a new event created without one: one hour after the start. */
+export function defaultEndTime(startTime: string): string {
+  return new Date(Date.parse(startTime) + DEFAULT_EVENT_DURATION_MS).toISOString();
+}
+
 /** Two ranges conflict when they overlap; back-to-back events do not. */
 export function overlaps(a: TimeRange, b: TimeRange): boolean {
   return Date.parse(a.startTime) < Date.parse(b.endTime) && Date.parse(b.startTime) < Date.parse(a.endTime);
