@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, ReceiptText } from 'lucide-react';
 import { useAppDispatch } from '@/store';
 import { setSelectedEventId } from '@/store/uiSlice';
 import { EventIcon } from '@/components/events/EventIcon';
@@ -15,6 +15,7 @@ interface UpcomingEvent {
     description?: string;
     icon?: string | null;
     hideIcon?: boolean;
+    hasBill?: boolean;
   };
 }
 
@@ -145,6 +146,12 @@ export function UpcomingList({ events, onSelect }: UpcomingListProps) {
                       {days > 1 && (
                         <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
                           {days} days
+                        </span>
+                      )}
+                      {event.extendedProps?.hasBill && (
+                        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success">
+                          <ReceiptText className="h-3 w-3" />
+                          Bill
                         </span>
                       )}
                       {location && (

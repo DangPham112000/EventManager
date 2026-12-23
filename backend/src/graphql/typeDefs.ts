@@ -111,6 +111,13 @@ export const typeDefs = `#graphql
     events: [SharedEvent!]!
   }
 
+  "An event of the user that has a bill (a splitter) in Bill Splitter."
+  type EventBill {
+    eventId: ID!
+    "The bill's name, or null when the user is not in the bill yet."
+    name: String
+  }
+
   type Query {
     me: User
     getEvents: [Event!]!
@@ -126,6 +133,11 @@ export const typeDefs = `#graphql
     warn about clashes before or after saving.
     """
     conflicts(startTime: String!, endTime: String!, excludeEventId: ID): [Event!]!
+    """
+    Which of the user's events have a bill, read live from Bill Splitter; events without one are
+    left out. Null when Bill Splitter cannot be reached.
+    """
+    eventBills: [EventBill!]
   }
 
   type Mutation {

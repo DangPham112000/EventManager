@@ -83,6 +83,10 @@ Other ecosystem apps call this GraphQL API server to server with the user's own 
 - A token issued to another app (`azp` is not `PUBLIC_URL`) gets events and `conflicts` only. API keys and the calendar share link outlive any session, so only Event Manager's own pages may list, create or change them (`requireOwnApp` in `graphql/resolvers.ts`); a bug in another app cannot be used to take one.
 - On the shared `ecosystem` Docker network the backend answers as `http://event-manager-backend:4000/graphql` (a network alias in `docker-compose.yml`), so calls do not leave the VPS.
 
+## Calling Bill Splitter
+
+`Query.eventBills` tells the calendar which events have a bill. The backend (`backend/src/billSplitter.ts`) asks Bill Splitter's `splittersOfEvents` with the user's own Clerk session token, at `BILL_SPLITTER_GRAPHQL_URL` (default `http://bill-splitter-backend:4000/graphql` on the `ecosystem` network). Nothing is stored, so a bill that is linked, unlinked or deleted there shows correctly on the next load or when the user returns to the tab. When Bill Splitter is down the calendar works as usual, without bill marks.
+
 ## Deployment
 
 Production runs on a VPS shared with other projects, at `https://events.dantepham.site`.

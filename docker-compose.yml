@@ -28,6 +28,8 @@ services:
       # Lets AI agents sign in to /mcp with OAuth through Clerk.
       - CLERK_PUBLISHABLE_KEY=${CLERK_PUBLISHABLE_KEY:-}
       - PUBLIC_URL=${PUBLIC_URL:-https://events.dantepham.site}
+      # Bill Splitter's GraphQL on the ecosystem network, to show which events have a bill.
+      - BILL_SPLITTER_GRAPHQL_URL=${BILL_SPLITTER_GRAPHQL_URL:-http://bill-splitter-backend:4000/graphql}
     networks:
       default:
       ecosystem:

@@ -4,6 +4,7 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import type { EventClickArg, DateSelectArg, DatesSetArg, EventContentArg } from '@fullcalendar/core';
+import { ReceiptText } from 'lucide-react';
 import { EventIcon } from '@/components/events/EventIcon';
 import { useAppDispatch, useAppSelector } from '@/store';
 import {
@@ -41,11 +42,12 @@ interface CalendarViewProps {
 /** FullCalendar's default event markup, with the event's icon before the title. */
 function renderEventContent(arg: EventContentArg) {
   const { event } = arg;
-  const { icon, location, description, hideIcon } = event.extendedProps as {
+  const { icon, location, description, hideIcon, hasBill } = event.extendedProps as {
     icon?: string | null;
     location?: string;
     description?: string;
     hideIcon?: boolean;
+    hasBill?: boolean;
   };
   return (
     <div className="fc-event-main-frame">
@@ -61,6 +63,11 @@ function renderEventContent(arg: EventContentArg) {
           {event.title || '\u00a0'}
         </div>
       </div>
+      {hasBill && (
+        <span className="fc-event-bill" role="img" aria-label="Has a bill" title="Has a bill">
+          <ReceiptText />
+        </span>
+      )}
     </div>
   );
 }
