@@ -278,6 +278,14 @@
        the screen gets zoomed/scrolled sideways and the calendar is clipped. */
     overflow-x: hidden;
   }
+  /* Home Screen app: with a translucent status bar, iOS opens the app shorter than the screen by the
+     status bar height, and nothing can draw in the empty strip that leaves at the bottom. While the
+     page is as short as the viewport (100dvh, 100%) it stays that way; 100vh is the full screen
+     there and makes iOS grow the app to it. index.html sets the class. */
+  html.home-screen-app,
+  html.home-screen-app body {
+    height: 100vh;
+  }
 }
 
 /*

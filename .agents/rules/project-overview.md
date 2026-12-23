@@ -20,6 +20,9 @@ An Event Manager application where users can create, manage, and participate in 
 - Pulling down anywhere on a page that is scrolled to its top refreshes the app (DAN-138): it loads the new version if one was deployed, otherwise it reloads the data on screen and keeps the current view and date. Offline, the screen stays as it was and a short message says so. Open sheets and dialogs do not react to the pull.
 - The page itself never moves: dragging where nothing can scroll does nothing (`lockPageBounce.ts`), so iOS cannot pull the whole app off the screen.
 
+### iPhone Home Screen app
+- The app fills the whole screen, behind the status bar and down to the bottom edge. iOS opens it one status bar short (reported on iOS 18 and 26); the `html.home-screen-app` rule in `index.css` works around that (DAN-141). Do not size fixed elements past the viewport instead: iOS does not draw them there.
+
 ### Participation
 - Users can browse available events.
 - Users can join/participate in events created by others.
