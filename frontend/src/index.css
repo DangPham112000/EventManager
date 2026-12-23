@@ -278,6 +278,14 @@
        the screen gets zoomed/scrolled sideways and the calendar is clipped. */
     overflow-x: hidden;
   }
+  /* Home Screen app on iOS 26+: under a translucent status bar the viewport starts out shorter than
+     the screen by the status bar height, which leaves an empty strip at the bottom that nothing can
+     draw in (WebKit bug 301108). A page as tall as the screen makes iOS hand over the full height.
+     The 100lvh cap keeps the page from scrolling once it has, and wherever the bug is absent.
+     main.tsx sets the class. */
+  html.home-screen-app {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  }
 }
 
 /*
