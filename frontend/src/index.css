@@ -637,7 +637,9 @@
   -webkit-touch-callout: none;
 }
 
-/* Overscroll behavior */
+/* Overscroll behavior. On html too: that is the element browsers read it from for the page.
+   lockPageBounce.ts covers what iOS still lets through. */
+html,
 body {
   overscroll-behavior: none;
 }

@@ -114,9 +114,6 @@ export function PullToRefresh({ children }: { children: ReactNode }) {
         }
         pulling = true;
         window.clearTimeout(failedTimer);
-        // Nothing really scrolls during a pull, so FullCalendar would take it for a long press and
-        // start creating or moving an event. A scroll event is how it learns that it is not one.
-        root.dispatchEvent(new Event('scroll'));
       }
 
       if (e.cancelable) e.preventDefault();
