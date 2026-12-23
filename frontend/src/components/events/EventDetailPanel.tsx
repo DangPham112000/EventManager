@@ -17,6 +17,7 @@ import { setSelectedEventId, openEventModal } from '@/store/uiSlice';
 import { AttendeeList, ParticipationControls } from './EventParticipation';
 import { SplitCostsButton } from './SplitCostsButton';
 import { InlineIconButton, InlineIconPicker, InlineText, InlineTime, SaveStatusText } from './InlineEdit';
+import { LinkedText } from './LinkedText';
 import { useEventUpdate } from '@/lib/useEventUpdate';
 import { formatDuration, formatTimeRange } from '@/lib/formatEventTime';
 import {
@@ -158,7 +159,9 @@ export function EventDetailPanel() {
                     onSave={(location) => save({ location })}
                   >
                     {event.location ? (
-                      <p className="min-w-0 flex-1 text-sm text-foreground wrap-anywhere">{event.location}</p>
+                      <p className="min-w-0 flex-1 text-sm text-foreground wrap-anywhere">
+                        <LinkedText text={event.location} />
+                      </p>
                     ) : (
                       <p className="text-sm text-muted-foreground/70">Add location</p>
                     )}
@@ -180,7 +183,7 @@ export function EventDetailPanel() {
                   >
                     {event.description ? (
                       <p className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">
-                        {event.description}
+                        <LinkedText text={event.description} />
                       </p>
                     ) : (
                       <p className="text-sm text-muted-foreground/70">Add description</p>

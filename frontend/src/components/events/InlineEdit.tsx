@@ -63,7 +63,7 @@ interface InlineTextProps {
   children: ReactNode;
 }
 
-/** A text value that turns into an input when its owner clicks it. */
+/** A text value that turns into an input when its owner clicks it. Links in it still open. */
 export function InlineText({
   value,
   label,
@@ -117,9 +117,16 @@ export function InlineText({
 
   if (!editing) {
     return (
-      <button type="button" onClick={begin} aria-label={`Edit ${label.toLowerCase()}`} className={editableClass}>
+      // The button lies over the value instead of around it, because a link can't work inside a button.
+      <div className="relative -mx-1.5 -my-0.5 w-full rounded-lg px-1.5 py-0.5 text-left transition-colors hover:bg-accent/60">
         {children}
-      </button>
+        <button
+          type="button"
+          onClick={begin}
+          aria-label={`Edit ${label.toLowerCase()}`}
+          className="absolute inset-0 cursor-text rounded-lg focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+        />
+      </div>
     );
   }
 

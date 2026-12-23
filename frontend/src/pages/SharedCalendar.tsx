@@ -7,6 +7,7 @@ import { GET_SHARED_CALENDAR } from '@/graphql/queries';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { UpcomingList } from '@/components/calendar/UpcomingList';
 import { EventIcon } from '@/components/events/EventIcon';
+import { LinkedText } from '@/components/events/LinkedText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -65,13 +66,17 @@ function SharedEventSheet({ event, onClose }: { event: SharedEvent | null; onClo
               {event.location && (
                 <div className="flex items-start gap-3">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <p className="min-w-0 flex-1 text-sm text-foreground wrap-anywhere">{event.location}</p>
+                  <p className="min-w-0 flex-1 text-sm text-foreground wrap-anywhere">
+                    <LinkedText text={event.location} />
+                  </p>
                 </div>
               )}
               {event.description && (
                 <div className="flex items-start gap-3">
                   <AlignLeft className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <p className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">{event.description}</p>
+                  <p className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">
+                    <LinkedText text={event.description} />
+                  </p>
                 </div>
               )}
             </div>
