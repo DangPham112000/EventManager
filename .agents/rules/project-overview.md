@@ -13,7 +13,7 @@ An Event Manager application where users can create, manage, and participate in 
   - The form follows the ecosystem design principles (DAN-129): it shows only the required fields (Title, Start). A "More options" switch shows the optional ones (End, Icon, Type, Location, Description) and keeps their values when hidden. While it is off, a read-only line lists what will be saved ("ends 1 hour later · Running icon (auto) · joined"); tapping a value opens the options and focuses that field. The switch starts on when editing an event that has optional values, its last state is remembered per browser, and an error in a hidden field opens it.
   - Defaults match MCP `create_event` and GraphQL `createEvent`: end one hour after the start, participation `JOINED`, icon suggested from the title.
 - The creator edits an event in place on its panel and page: click the title, time, location, description or icon; Enter or leaving the field saves, Escape cancels, and a quiet "Saved" shows. "Edit all" opens the full form as a fallback.
-- Web addresses in a description or location are links that open in a new tab, on the panel, the page and the shared calendar. For the creator, clicking a link opens it and clicking the text around it edits.
+- Web addresses in a description or location are links that open in a new tab, on the panel, the page and the shared calendar. For the creator, clicking a link opens it and clicking the text around it edits. From the iPhone Home Screen app (iOS 17+), `https` links open in Safari instead of the in-app view; iOS gives web apps no way to open the default browser.
 - Users can update or delete their own events.
 
 ### Refresh on phones
