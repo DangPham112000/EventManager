@@ -5,6 +5,7 @@ import { createApiKey, listApiKeys, revokeApiKey } from '../apiKeys.js';
 import type { CreateEventInput, IEvent, IUser, Participation, UpdateEventInput } from '../data/types.js';
 import { isMember, participationOf } from '../participation.js';
 import { isEventIcon } from '../icons.js';
+import { getEventBills } from '../billSplitter.js';
 import { conflictsWith, defaultEndTime } from '../schedule.js';
 import {
   getCalendarShare,
@@ -18,6 +19,8 @@ export interface Context {
   user: IUser | null;
   /** The session token was issued to another ecosystem app, not to Event Manager itself. */
   fromOtherApp: boolean;
+  /** The verified Clerk session token, forwarded when calling other ecosystem apps. */
+  sessionToken?: string | null;
 }
 
 function requireUser(ctx: Context): IUser {
@@ -124,6 +127,13 @@ export const resolvers = {
       }
       const nearby = await getDataSource().getUserEvents(user.id, new Date(start), new Date(end));
       return conflictsWith({ startTime, endTime }, nearby, user.id, excludeEventId ?? undefined);
+    },
+
+    eventBills: async (_: unknown, __: unknown, ctx: Context) => {
+      const user = requireUser(ctx);
+      if (!ctx.sessionToken) return null;
+      const events = await getDataSource().getUserEvents(user.id);
+      return getEventBills(ctx.sessionToken, events.map((event) => event.id));
     },
   },
 

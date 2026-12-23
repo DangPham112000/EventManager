@@ -112,3 +112,12 @@ export const GET_SHARED_CALENDAR = gql`
     }
   }
 `;
+
+export const GET_EVENT_BILLS = gql`
+  query EventBills {
+    eventBills {
+      eventId
+      name
+    }
+  }
+`;

@@ -119,3 +119,14 @@ export interface SharedCalendarData {
     events: SharedEvent[];
   } | null;
 }
+
+/** An event that has a bill in Bill Splitter; name is null when the user is not in the bill yet. */
+export interface EventBill {
+  eventId: string;
+  name: string | null;
+}
+
+export interface EventBillsData {
+  /** Null when Bill Splitter could not be reached. */
+  eventBills: EventBill[] | null;
+}

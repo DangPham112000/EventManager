@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@apollo/client/react';
 import { GET_EVENTS } from '@/graphql/queries';
+import { useEventBills } from '@/lib/useEventBills';
 import { useAppSelector } from '@/store';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { UpcomingList } from '@/components/calendar/UpcomingList';
@@ -26,6 +27,7 @@ export function Dashboard() {
   const filter = useAppSelector((s) => s.ui.participationFilter);
   const calendarView = useAppSelector((s) => s.ui.calendarView);
   const { data, loading, error } = useQuery<{ getEvents: EventData[] }>(GET_EVENTS);
+  const bills = useEventBills();
 
   // Map GraphQL events to FullCalendar format
   const calendarEvents = useMemo(() => {
@@ -37,16 +39,20 @@ export function Dashboard() {
       title: evt.title,
       start: evt.startTime,
       end: evt.endTime,
-      classNames: evt.participation === 'INTERESTED' ? ['fc-event-interested'] : [],
+      classNames: [
+        ...(evt.participation === 'INTERESTED' ? ['fc-event-interested'] : []),
+        ...(bills?.has(evt.id) ? ['fc-event-has-bill'] : []),
+      ],
       extendedProps: {
         participation: evt.participation,
         description: evt.description,
         location: evt.location,
         icon: evt.icon,
         creator: evt.creator,
+        hasBill: bills?.has(evt.id) ?? false,
       },
     }));
-  }, [data, filter]);
+  }, [data, filter, bills]);
 
   if (loading) {
     return (

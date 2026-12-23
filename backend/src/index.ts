@@ -59,7 +59,11 @@ async function startServer() {
         // Mock mode has no Clerk: everyone is the seed user.
         if (useMock) return { user: SEED_USER, fromOtherApp: false };
         const session = await getSessionFromAuthHeader(req.headers.authorization);
-        return { user: session?.user ?? null, fromOtherApp: session?.fromOtherApp ?? false };
+        return {
+          user: session?.user ?? null,
+          fromOtherApp: session?.fromOtherApp ?? false,
+          sessionToken: session?.token ?? null,
+        };
       },
     }),
   );

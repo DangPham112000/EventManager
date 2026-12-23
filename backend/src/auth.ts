@@ -19,6 +19,8 @@ export interface Session {
   user: IUser;
   /** True when the token was issued to another ecosystem app (e.g. Journei calling server to server). */
   fromOtherApp: boolean;
+  /** The verified token itself, for calling other ecosystem apps as this user. */
+  token: string;
 }
 
 /**
@@ -40,7 +42,7 @@ export async function getSessionFromAuthHeader(header: string | undefined): Prom
   }
 
   const user = await getUserByClerkId(clerkId);
-  return user && { user, fromOtherApp: azp !== ownOrigin };
+  return user && { user, fromOtherApp: azp !== ownOrigin, token };
 }
 
 /**
