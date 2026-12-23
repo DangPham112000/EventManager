@@ -64,8 +64,11 @@ function spanDays(start: Date, end: Date) {
 export function UpcomingList({ events, onSelect }: UpcomingListProps) {
   const dispatch = useAppDispatch();
 
+  // Outside the memo, so a refresh after midnight moves on to the new day
+  const todayTime = startOfDay(new Date()).getTime();
+
   const groups = useMemo(() => {
-    const today = startOfDay(new Date());
+    const today = new Date(todayTime);
     const byDay = new Map<string, DayGroup>();
 
     events
@@ -80,7 +83,7 @@ export function UpcomingList({ events, onSelect }: UpcomingListProps) {
       });
 
     return [...byDay.values()];
-  }, [events]);
+  }, [events, todayTime]);
 
   if (groups.length === 0) {
     return (

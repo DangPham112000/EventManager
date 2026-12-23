@@ -50,7 +50,8 @@ export function EventDetail() {
   const { save, status } = useEventUpdate(id ?? '');
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
-  if (loading) {
+  // Only the first load: a refresh keeps the current content on screen
+  if (loading && !data) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

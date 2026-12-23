@@ -4,8 +4,11 @@ import { Provider } from 'react-redux';
 import { ApolloProvider } from '@apollo/client/react';
 import { store } from './store';
 import { apolloClient } from './lib/apolloClient';
+import { lockPageBounce } from './lib/lockPageBounce';
 import App from './App';
 import './index.css';
+
+lockPageBounce();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -141,7 +141,7 @@ export function AiAgents() {
 
         <div className="space-y-2">
           <Label>Your keys</Label>
-          {loading ? (
+          {loading && !data ? (
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           ) : !data?.apiKeys.length ? (
             <p className="text-sm text-muted-foreground">No keys yet.</p>

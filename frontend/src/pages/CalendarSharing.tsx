@@ -29,7 +29,7 @@ const MODES: { value: CalendarShareMode; label: string; description: string; ico
  */
 export function CalendarSharing() {
   const [copied, setCopied] = useState(false);
-  const { data, loading } = useQuery<CalendarShareData>(GET_CALENDAR_SHARE);
+  const { data } = useQuery<CalendarShareData>(GET_CALENDAR_SHARE);
   // The mutations return the whole CalendarShare, which Apollo writes back to the cached query.
   const [updateShare, { loading: updating }] = useMutation(UPDATE_CALENDAR_SHARE, {
     update: (cache, { data: result }) => {
@@ -67,7 +67,7 @@ export function CalendarSharing() {
           </p>
         </div>
 
-        {loading || !share ? (
+        {!share ? (
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         ) : (
           <>
