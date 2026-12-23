@@ -16,6 +16,9 @@ An Event Manager application where users can create, manage, and participate in 
 - Web addresses in a description or location are links that open in a new tab, on the panel, the page and the shared calendar. For the creator, clicking a link opens it and clicking the text around it edits.
 - Users can update or delete their own events.
 
+### Refresh on phones
+- Pulling down anywhere on a page that is scrolled to its top refreshes the app (DAN-138): it loads the new version if one was deployed, otherwise it reloads the data on screen and keeps the current view and date. Offline, the screen stays as it was and a short message says so. Open sheets and dialogs do not react to the pull.
+
 ### Participation
 - Users can browse available events.
 - Users can join/participate in events created by others.

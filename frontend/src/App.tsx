@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
+import { PullToRefresh } from './components/layout/PullToRefresh';
 import { ClerkWithRouter } from './components/auth/ClerkWithRouter';
 import { RequireAuth } from './components/auth/RequireAuth';
 import { Dashboard } from './pages/Dashboard';
@@ -22,11 +23,20 @@ function App() {
             </>
           )}
           {/* Shared calendars are public: no sign-in needed */}
-          <Route path="/share/:token" element={<SharedCalendar />} />
+          <Route
+            path="/share/:token"
+            element={
+              <PullToRefresh>
+                <SharedCalendar />
+              </PullToRefresh>
+            }
+          />
           <Route
             element={
               <RequireAuth>
-                <AppLayout />
+                <PullToRefresh>
+                  <AppLayout />
+                </PullToRefresh>
               </RequireAuth>
             }
           >
