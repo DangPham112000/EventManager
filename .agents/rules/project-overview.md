@@ -21,7 +21,7 @@ An Event Manager application where users can create, manage, and participate in 
 - The page itself never moves: dragging where nothing can scroll does nothing (`lockPageBounce.ts`), so iOS cannot pull the whole app off the screen.
 
 ### iPhone Home Screen app
-- The app fills the whole screen, behind the status bar and down to the bottom edge. iOS 26+ starts it one status bar short (WebKit bug 301108); the `html.home-screen-app` rule in `index.css` works around that (DAN-141). Do not size fixed elements past the viewport instead: iOS does not draw them there.
+- The app fills the whole screen, behind the status bar and down to the bottom edge. iOS opens it one status bar short (reported on iOS 18 and 26); the `html.home-screen-app` rule in `index.css` works around that (DAN-141). Do not size fixed elements past the viewport instead: iOS does not draw them there.
 
 ### Participation
 - Users can browse available events.

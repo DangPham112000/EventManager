@@ -11,6 +11,11 @@
     <meta name="theme-color" content="#1e1b2e" />
     <meta name="description" content="Event Manager — Manage your events and calendar" />
     <title>Event Manager</title>
+    <script>
+      // Only iOS sets this, in the app opened from the Home Screen. Runs before the first layout, so
+      // index.css can make the page fill the screen from the start.
+      if (navigator.standalone) document.documentElement.classList.add('home-screen-app');
+    </script>
   </head>
   <body>
     <div id="root"></div>
