@@ -16,6 +16,7 @@ import {
   InlineTime,
   SaveStatusText,
 } from '@/components/events/InlineEdit';
+import { LinkedText } from '@/components/events/LinkedText';
 import { useEventUpdate } from '@/lib/useEventUpdate';
 import { SplitCostsButton } from '@/components/events/SplitCostsButton';
 import {
@@ -208,7 +209,9 @@ export function EventDetail() {
                 onSave={(location) => save({ location })}
               >
                 {event.location ? (
-                  <p className="text-foreground wrap-anywhere">{event.location}</p>
+                  <p className="text-foreground wrap-anywhere">
+                    <LinkedText text={event.location} />
+                  </p>
                 ) : (
                   <p className="text-muted-foreground/70">Add location</p>
                 )}
@@ -233,7 +236,9 @@ export function EventDetail() {
                   onSave={(description) => save({ description })}
                 >
                   {event.description ? (
-                    <p className="whitespace-pre-wrap wrap-anywhere text-muted-foreground">{event.description}</p>
+                    <p className="whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+                      <LinkedText text={event.description} />
+                    </p>
                   ) : (
                     <p className="text-muted-foreground/70">Add description</p>
                   )}
