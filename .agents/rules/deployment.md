@@ -23,7 +23,8 @@ Browser ─HTTPS─▶ Cloudflare (proxied, SSL mode "Flexible")
   `backend` and `mongodb`. Only `frontend` publishes a port, and only on
   `127.0.0.1:${APP_PORT:-8080}`. The backend and MongoDB have no published ports.
 - `nginx/default.conf` is the config of the **frontend container**, not the host. It
-  serves the SPA (all routes → `index.html`) and proxies `/graphql`, `/mcp` and
+  serves the SPA (all routes → `index.html`, but a missing static file such as `.png`
+  or `.js` → 404, because Cloudflare caches those extensions for hours) and proxies `/graphql`, `/mcp` and
   `/.well-known/oauth-*` to the backend.
 
 ## PR checks (GitHub Actions, `.github/workflows/ci.yml`)
